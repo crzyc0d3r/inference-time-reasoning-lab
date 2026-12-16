@@ -1,9 +1,8 @@
-# inference-time-reasoning-lab
+# Comparing inference-time reasoning strategies
 
-A CPU-only laboratory for **test-time compute**: the eight inference-time
-reasoning techniques that production LLM systems actually use, run head-to-head
-on the same problem set at matched compute budgets, with every success *and
-every failure mode* reproduced measurably.
+Compare eight inference-time reasoning strategies under matched compute budgets. The CPU simulation uses the same problem set for each strategy so you can see where extra computation helps and where it hurts.
+
+[Run the project](#running-it) · [Code map](#code-map)
 
 No GPU, no API keys, no network access, no third-party packages. Runs in well
 under a minute, fully deterministic under a seed.
@@ -68,58 +67,23 @@ value model rather than by compute.
 
 | File | Responsibility |
 |------|----------------|
-| `problems.py` | Synthetic GSM8K-style multi-step word problems with known intermediate values and answers; optional "trap" steps for systematic bias |
-| `solver.py` | The simulated stochastic solver: per-step slips, temperature, one-shot penalty, systematic-bias mode, compute metering |
-| `reward_models.py` | Imperfect verifiers: outcome reward model (with "confidently wrong" blind spots), process reward model (with sticky per-step lures), and the unreliable/reliable critic |
-| `baselines.py` | Technique 1: one-shot vs chain-of-thought |
-| `self_consistency.py` | Technique 2: majority voting over N sampled solutions |
-| `best_of_n.py` | Technique 3: best-of-N selection by outcome reward model score |
-| `extended_thinking.py` | Technique 4: thinking-token budgets, error decay, overthinking dip |
-| `self_refinement.py` | Technique 5: critique-and-rewrite loop with obliging rewriter |
-| `tree_of_thought.py` | Technique 6: per-step branching with greedy PRM pruning |
-| `beam_search.py` | Technique 7: top-K beam over partial solutions, cumulative PRM scores, budget-scaled expansions |
-| `mcts.py` | Technique 8: UCT tree search with rollouts scored by the outcome reward model |
-| `main.py` | Entry point: runs every technique on the same problems at matched budgets, prints the comparison table plus the bias and refinement demos |
-| `requirements.txt` | Empty on purpose — standard library only |
+| [`problems.py`](problems.py) | Synthetic GSM8K-style multi-step word problems with known intermediate values and answers; optional "trap" steps for systematic bias |
+| [`solver.py`](solver.py) | The simulated stochastic solver: per-step slips, temperature, one-shot penalty, systematic-bias mode, compute metering |
+| [`reward_models.py`](reward_models.py) | Imperfect verifiers: outcome reward model (with "confidently wrong" blind spots), process reward model (with sticky per-step lures), and the unreliable/reliable critic |
+| [`baselines.py`](baselines.py) | Technique 1: one-shot vs chain-of-thought |
+| [`self_consistency.py`](self_consistency.py) | Technique 2: majority voting over N sampled solutions |
+| [`best_of_n.py`](best_of_n.py) | Technique 3: best-of-N selection by outcome reward model score |
+| [`extended_thinking.py`](extended_thinking.py) | Technique 4: thinking-token budgets, error decay, overthinking dip |
+| [`self_refinement.py`](self_refinement.py) | Technique 5: critique-and-rewrite loop with obliging rewriter |
+| [`tree_of_thought.py`](tree_of_thought.py) | Technique 6: per-step branching with greedy PRM pruning |
+| [`beam_search.py`](beam_search.py) | Technique 7: top-K beam over partial solutions, cumulative PRM scores, budget-scaled expansions |
+| [`mcts.py`](mcts.py) | Technique 8: UCT tree search with rollouts scored by the outcome reward model |
+| [`main.py`](main.py) | Entry point: runs every technique on the same problems at matched budgets, prints the comparison table plus the bias and refinement demos |
+| [`requirements.txt`](requirements.txt) | Empty on purpose — standard library only |
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    subgraph Task
-        P[problems.py<br/>synthetic problems<br/>+ ground truth]
-    end
-
-    subgraph Model
-        S[solver.py<br/>SimulatedSolver<br/>per-step slips, temperature,<br/>systematic bias]
-    end
-
-    subgraph Verifiers
-        ORM[OutcomeRewardModel<br/>confidently-wrong blind spots]
-        PRM[ProcessRewardModel<br/>sticky per-step lures]
-        CR[Critic<br/>imperfect precision/recall]
-    end
-
-    subgraph Techniques
-        T1[baselines.py]
-        T2[self_consistency.py]
-        T3[best_of_n.py]
-        T4[extended_thinking.py]
-        T5[self_refinement.py]
-        T6[tree_of_thought.py]
-        T7[beam_search.py]
-        T8[mcts.py]
-    end
-
-    M[main.py<br/>matched compute budgets] --> P
-    P --> S
-    S --> T1 & T2 & T3 & T4 & T5 & T6 & T7 & T8
-    ORM --> T3 & T8
-    PRM --> T6 & T7
-    CR --> T5
-    T1 & T2 & T3 & T4 & T5 & T6 & T7 & T8 --> A[accuracy vs compute<br/>comparison table]
-    M --> A
-```
+![Comparing inference-time reasoning strategies · Architecture and data flow](docs/architecture.svg)
 
 ## Running it
 
